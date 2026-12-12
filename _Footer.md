@@ -1,0 +1,4 @@
+---
+**ROADGUARD GPS (Ultimate Edition 2.0)** · Código propio bajo licencia [Apache-2.0](https://github.com/jpscalero/ROADGUARD-GPS/blob/main/LICENSE) · Ver [Avisos de Terceros](https://github.com/jpscalero/ROADGUARD-GPS/blob/main/THIRD_PARTY_NOTICES.md).  
+**Atribuciones de fuentes:** `© OpenStreetMap contributors` (**ODbL 1.0**) · Dirección General de Tráfico (Punto de Acceso Nacional — **DGT NAP**) · Servei Català de Trànsit (**SCT**) · Dirección de Tráfico del Gobierno Vasco (**Trafikoa / Open Data Euskadi — CC BY**) · Información elaborada por la Agencia Estatal de Meteorología (**© AEMET**).  
+**Aviso permanente de seguridad vial (art. 18 RGC):** *Las señales físicas de la vía y las indicaciones de los agentes de la autoridad prevalecen siempre sobre cualquier dato del navegador. Queda prohibida la manipulación manual del dispositivo durante la conducción.*
