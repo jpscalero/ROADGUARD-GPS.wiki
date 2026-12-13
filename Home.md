@@ -26,10 +26,10 @@ ROADGUARD GPS nace bajo el enfoque **«Copiloto Técnico de Precisión»** con c
 |---|---|---|---|
 | **CI Run `#1` (GitHub Actions — `roadguard-ci.yml`)** | **`success` (3/3 jobs)** | `Python, Node & OpenAPI` (`success`) · `Android Core, ROAD AI & Debug APK Build` (`success`) · `iOS Swift Package & Syntax Verification` (`success`) | Ejecutado en GitHub Actions (`ubuntu-latest` y `macos-latest`) |
 | **Documentación de Diseño (Entregables `01`–`16`)** | Completado | `16` documentos normativos y técnicos en `docs/` + contrato OpenAPI `3.1.0` (`25` paths, `47` esquemas) validado con `PyYAML` | — |
-| **Backend Python `3.12` (`backend/roadguard_api/`)** | Probado en local y CI | `29/29` pruebas `unittest` (`tests/test_*.py`), servidor REST + SSE, A* con gálibo/ZBE, `ROADGUARD PREDICT`, Trust Engine, paquetes offline `gzip + SHA-256` y modo `--real-data` | Despliegue productivo con PostgreSQL/PostGIS, Valhalla/OSRM y feeds en vivo DGT NAP / AEMET |
-| **Prototipo Web Offline (`prototype/`)** | Completado y probado | `12/12` tests Node (`tests/test_prototype_and_contracts.mjs` + `tests/test_full_roadmap_structure.mjs`) + `node --check prototype/app.js` + `0` dependencias externas | Datos ficticios de demostración etiquetados explícitamente |
-| **Android (`:core-navigation`, `:road-ai`, `:watchdog`, `:app`)** | Compilado y probado | `67/67` tests unitarios JUnit 5 (`20/20` `:core-navigation:test`, `12/12` `:road-ai:testDebugUnitTest`, `35/35` `:watchdog:testDebugUnitTest`) + `:app:assembleDebug` (`BUILD SUCCESSFUL`) | Pesos `.tflite` entrenados para `ROAD AI`, desbloqueo USB en dispositivo físico y pruebas controladas en campo con copiloto |
-| **iOS + Apple CarPlay (`ios/`)** | Código fuente y CI | `RoadGuardCore` (Swift), SwiftUI, `CarPlaySceneDelegate`, `XCTest` y `61` claves en `Localizable.xcstrings` (`5` idiomas) verificados en job `iOS Swift Package & Syntax Verification` | Vinculación Xcode con MapLibre Native iOS y *entitlement* CarPlay de Apple |
+| **Backend Python `3.12` (`backend/roadguard_api/`)** | Probado en local y CI | `29/29` pruebas `unittest` (`tests/test_*.py`), servidor REST + SSE, A* con gálibo/ZBE, `ROADGUARD PREDICT`, Trust Engine, catálogo y restauración de suscripciones (`/v1/subscriptions/catalog`, `/restore`), paquetes offline `gzip + SHA-256` y modo `--real-data` | Despliegue productivo con PostgreSQL/PostGIS, Valhalla/OSRM y feeds en vivo DGT NAP / AEMET |
+| **Prototipo Web Offline (`prototype/`)** | Completado y probado | `13/13` tests Node (`8/8` `test_prototype_and_contracts.mjs` + `5/5` `test_full_roadmap_structure.mjs`) + `node --check prototype/app.js` + `0` dependencias externas | Datos ficticios de demostración etiquetados explícitamente |
+| **Android (`:core-navigation`, `:road-ai`, `:watchdog`, `:app`)** | Compilado y probado | `68/68` tests unitarios JUnit 5 (`21/21` `:core-navigation:test`, `12/12` `:road-ai:testDebugUnitTest`, `35/35` `:watchdog:testDebugUnitTest`), Google Play Billing `7.1.1` (`RoadGuardBillingManager`) y `:app:assembleDebug` (`BUILD SUCCESSFUL`) | SKUs activos en Play Console para cobro en `release`, pesos `.tflite` entrenados para `ROAD AI`, desbloqueo USB en dispositivo físico y pruebas en campo con copiloto |
+| **iOS + Apple CarPlay (`ios/`)** | Código fuente y CI | `RoadGuardCore` (incl. `SubscriptionModels.swift`), `StoreKitSubscriptionManager.swift` (StoreKit 2), `SubscriptionsView.swift`, `CarPlaySceneDelegate`, `6` tests `XCTest` y `77` claves en `Localizable.xcstrings` (`5` idiomas) verificados en CI | Vinculación Xcode con MapLibre Native iOS, SKUs en App Store Connect y *entitlement* CarPlay de Apple |
 
 ---
 
@@ -66,7 +66,7 @@ ROADGUARD GPS nace bajo el enfoque **«Copiloto Técnico de Precisión»** con c
 | Página | Contenido principal |
 |---|---|
 | [10 — Privacidad, RGPD, Seguridad y Marco Legal](10-Privacidad-RGPD-Seguridad-y-Marco-Legal) | Marco `art. 13.6 LTSV`, `art. 18 RGC`, `LO 4/2015`, geo-compliance, RGPD/LOPDGDD, OBD-II solo lectura y política *Clean-Room*. |
-| [11 — Pruebas, Calidad y Métricas](11-Pruebas-Calidad-y-Metricas) | Suites Python (`29/29`), Node (`12/12`), Android JUnit 5 (`67/67`), GitHub Actions CI Run `#1` y corredores `SYNTH-*`. |
+| [11 — Pruebas, Calidad y Métricas](11-Pruebas-Calidad-y-Metricas) | Suites Python (`29/29`), Node (`13/13`), Android JUnit 5 (`68/68`), GitHub Actions CI y corredores `SYNTH-*`. |
 | [12 — Roadmap, Costes, Despliegue y Publicación](12-Roadmap-Costes-Despliegue-y-Publicacion) | Fases 1–6 con *Phase-Gates*, estimación de costes EUR, despliegue UE en Docker y guía de publicación en Google Play y App Store. |
 
 ---

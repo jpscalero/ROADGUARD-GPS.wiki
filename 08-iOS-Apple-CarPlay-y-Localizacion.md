@@ -19,9 +19,10 @@ ios/
 │   ├── SpeedLimitEvaluator.swift               # Márgenes 0/3/5/10/15, histéresis 2 km/h y regla RV-01
 │   ├── AlertFilterEngine.swift                 # Anti-paralelas, sentido, cooldown y geo-compliance ES/FR/DE/CH
 │   ├── RoadGuardPredictEngine.swift            # Evaluación de riesgo de corredor etiquetada como INFERRED
-│   └── Obd2ReadOnlyParser.swift                # Parser ELM327 estrictamente de solo lectura
+│   ├── Obd2ReadOnlyParser.swift                # Parser ELM327 estrictamente de solo lectura
+│   └── SubscriptionModels.swift                # Catálogo FREE/PREMIUM/PREMIUM_PLUS y EntitlementPolicy
 ├── Tests/RoadGuardCoreTests/
-│   └── RoadGuardCoreTests.swift                # 5 tests XCTest de paridad espacial, Predict y OBD-II
+│   └── RoadGuardCoreTests.swift                # 6 tests XCTest (espacial, Predict, OBD-II y suscripciones)
 └── RoadGuardApp/                               # Aplicación SwiftUI + Servicios + Apple CarPlay
     ├── Info.plist                              # Escena CarPlay, permisos y 5 idiomas CFBundleLocalizations
     ├── RoadGuardApp.swift                      # Entrada @main SwiftUI y TabView de 5 pestañas
@@ -31,10 +32,12 @@ ios/
     ├── MapLibreMapView.swift                   # UIViewRepresentable MapLibre iOS + fallback MapKit/offline
     ├── NavigationView.swift                    # HUD de conducción, velocímetro tabular y disco R-301 / "--"
     ├── SearchRoutesView.swift                  # Comparador de 3 rutas, ZBE y bloqueo > 10 km/h
-    ├── SettingsView.swift                    # Perfiles, márgenes, distancias, idioma, tema y país
+    ├── SettingsView.swift                    # Perfiles, márgenes, distancias, idioma, tema, planes y país
+    ├── StoreKitSubscriptionManager.swift       # Gestor StoreKit 2 (#if canImport(StoreKit)) con SKUs oficiales
+    ├── SubscriptionsView.swift                 # Pantalla de suscripciones Mensual/Anual, matriz y restauración
     ├── PrivacyView.swift                     # Controles opt-in RGPD, exportación Art. 20 y borrado Art. 17
     ├── CarPlaySceneDelegate.swift              # CPTemplateApplicationSceneDelegate oficial
-    └── Resources/Localizable.xcstrings         # String Catalog: 61 claves en es-ES, ca, eu, gl y en
+    └── Resources/Localizable.xcstrings         # String Catalog: 77 claves en es-ES, ca, eu, gl y en
 ```
 
 ---
@@ -49,7 +52,7 @@ ios/
 | **Filtro de alertas y geo-cumplimiento** | [`AlertFilterEngine.kt`](https://github.com/jpscalero/ROADGUARD-GPS/blob/main/android/core-navigation/src/main/kotlin/com/roadguard/core/AlertFilterEngine.kt) | [`AlertFilterEngine.swift`](https://github.com/jpscalero/ROADGUARD-GPS/blob/main/ios/Sources/RoadGuardCore/AlertFilterEngine.swift) | **Paridad exacta:** corredor lateral de `15.0 m` (`MOTORWAY`/`DUAL_CARRIAGEWAY`) o `22.0 m` (resto), máx. vehículo-ruta `45.0 m`, tolerancia angular `<= 35.0°` (`<= 45.0°` en curva a `>= 8 km/h`), distancias `[100, 150, 250, 300, 500, 750, 1000, 1500, 2000]` m + modo `Automático` (`150..1200 m`), clúster dedup `85.0 m` y `<= 30.0°`, orden `OFFICIAL > OPEN_MAP > COMMUNITY > VISUAL_AI > INFERRED`, confianza mínima no oficial `0.40`, cooldown `20 s`, cumplimiento `ES`/`FR` (*Zona de peligro*)/`DE` (bloquea `RADAR` y `CAMERA`)/`CH` (bloquea todo `enforcementCategory`) y mensajes en español equivalentes. |
 | **Motor predictivo (`PREDICT`)** | [`RoadGuardPredictEngine.kt`](https://github.com/jpscalero/ROADGUARD-GPS/blob/main/android/core-navigation/src/main/kotlin/com/roadguard/core/RoadGuardPredictEngine.kt) | [`RoadGuardPredictEngine.swift`](https://github.com/jpscalero/ROADGUARD-GPS/blob/main/ios/Sources/RoadGuardCore/RoadGuardPredictEngine.swift) | **Paridad de principios + diferencia de modelo:** ambos usan curvatura de Menger e imponen `INFERRED` sin inventar radares ni límites. Android devuelve una lista cronológica de eventos (`evaluateCorridor` -> `List<PredictEvent>`: curvas `<= 180 m`, pendientes por altitud real, túneles, puentes, obras, entradas urbanas, transiciones de límite). iOS devuelve una evaluación global del corredor (`assessUpcomingCorridor` -> `RoadPredictAssessment`: radio `< 350 m` con adherencia seca `0.28`/húmeda `0.16`, corredor INVIVE, densidad histórica y clima AEMET) convertible vía `buildInferredRoadElement(...)`. |
 | **Parser OBD-II solo lectura** | [`Obd2ReadOnlyParser.kt`](https://github.com/jpscalero/ROADGUARD-GPS/blob/main/android/core-navigation/src/main/kotlin/com/roadguard/core/Obd2ReadOnlyParser.kt) | [`Obd2ReadOnlyParser.swift`](https://github.com/jpscalero/ROADGUARD-GPS/blob/main/ios/Sources/RoadGuardCore/Obd2ReadOnlyParser.swift) | **Paridad de seguridad + PIDs específicos:** ambos bloquean escritura, borrado de DTC (`04`), cabeceras (`ATSH7E0`) y tramas UDS (`2E`/`2F`/`31`), y decodifican `010D` (km/h), `010C` (RPM) y `0105` (refrigerante) tras `ATZ/ATE0/ATL0/ATS0/ATH0/ATSP0`. Android incluye además `012F` (nivel combustible) y `0142` (voltaje módulo); iOS añade `ATRV` (voltaje texto) y `0100` (máscara PIDs) devolviendo `Obd2ParseOutcome.failure(..., shouldFallbackToGnss: true)` ante `WRITE_COMMAND_BLOCKED`, `NO_DATA`, `BUS_OR_CAN_ERROR`, `UNABLE_TO_CONNECT` o `MALFORMED_RESPONSE`. |
-| **Turn-by-Turn, Vehículos y Planes** | [`TurnByTurnTracker.kt`](https://github.com/jpscalero/ROADGUARD-GPS/blob/main/android/core-navigation/src/main/kotlin/com/roadguard/core/TurnByTurnTracker.kt) · [`VehicleProfileModels.kt`](https://github.com/jpscalero/ROADGUARD-GPS/blob/main/android/core-navigation/src/main/kotlin/com/roadguard/core/VehicleProfileModels.kt) · [`SubscriptionModels.kt`](https://github.com/jpscalero/ROADGUARD-GPS/blob/main/android/core-navigation/src/main/kotlin/com/roadguard/core/SubscriptionModels.kt) | `AppViewModel.swift` · `SearchRoutesView.swift` | En Android el tracker turn-by-turn (`offRoute > 45 m`, carriles, glorietas), los perfiles dimensionales de vehículo pesado y `EntitlementPolicy` (`FREE` con seguridad esencial garantizada) están aislados en `:core-navigation`. En iOS el cálculo de progreso/ETA sobre la polilínea y la evaluación ZBE por distintivo DGT (`EnvironmentalBadge`) se gestionan en `AppViewModel` y `SearchRoutesView`. |
+| **Turn-by-Turn, Vehículos y Planes** | [`TurnByTurnTracker.kt`](https://github.com/jpscalero/ROADGUARD-GPS/blob/main/android/core-navigation/src/main/kotlin/com/roadguard/core/TurnByTurnTracker.kt) · [`VehicleProfileModels.kt`](https://github.com/jpscalero/ROADGUARD-GPS/blob/main/android/core-navigation/src/main/kotlin/com/roadguard/core/VehicleProfileModels.kt) · [`SubscriptionModels.kt`](https://github.com/jpscalero/ROADGUARD-GPS/blob/main/android/core-navigation/src/main/kotlin/com/roadguard/core/SubscriptionModels.kt) | [`SubscriptionModels.swift`](https://github.com/jpscalero/ROADGUARD-GPS/blob/main/ios/Sources/RoadGuardCore/SubscriptionModels.swift) · `AppViewModel.swift` · `SearchRoutesView.swift` · `StoreKitSubscriptionManager.swift` | **Paridad 1:1 en suscripciones:** ambos núcleos definen `SubscriptionCatalog` (`FREE` `0,00 €`, `PREMIUM` `2,99 €/mes` o `24,99 €/año`, `PREMIUM_PLUS` `5,99 €/mes` o `49,99 €/año`), límites de vehículos (`1`, `3`, ilimitados) y `EntitlementPolicy` (seguridad esencial 100 % abierta en `FREE`), conectando Play Billing `7.1.1` en Android y **StoreKit 2** (`StoreKitSubscriptionManager`) en iOS. El cálculo turn-by-turn/ZBE en iOS se gestiona en `AppViewModel` y `SearchRoutesView`. |
 
 ---
 
@@ -84,7 +87,7 @@ Implementado en [`MapLibreMapView.swift`](https://github.com/jpscalero/ROADGUARD
 
 - **[`AppViewModel.swift`](https://github.com/jpscalero/ROADGUARD-GPS/blob/main/ios/RoadGuardApp/AppViewModel.swift) y [`RoadGuardApp.swift`](https://github.com/jpscalero/ROADGUARD-GPS/blob/main/ios/RoadGuardApp/RoadGuardApp.swift):** singleton `@MainActor` compartido entre iPhone y CarPlay; paleta *Copiloto Técnico de Precisión* (**«Noche Asfalto»** `#0B0F14` / **«Día Solar»** `#F4F6F9`), bloqueo automático de edición en marcha (`isDrivingLocked = currentSpeedKmh > 10`) y corredor `DEMO` sintético M-30 (6 frames con túnel y tramo `UNKNOWN`).
 - **[`NavigationView.swift`](https://github.com/jpscalero/ROADGUARD-GPS/blob/main/ios/RoadGuardApp/NavigationView.swift):** velocímetro `.monospacedDigit()`, disco DGT `R-301` (amarillo en `TEMPORARY`, `--` discontinuo en `UNKNOWN`), máximo **2 alertas simultáneas** (`activeAlerts.prefix(2)`), tarjeta `INFERIDO · ROADGUARD PREDICT` y controles de `>= 64 pt`.
-- **[`SearchRoutesView.swift`](https://github.com/jpscalero/ROADGUARD-GPS/blob/main/ios/RoadGuardApp/SearchRoutesView.swift) y [`SettingsView.swift`](https://github.com/jpscalero/ROADGUARD-GPS/blob/main/ios/RoadGuardApp/SettingsView.swift):** comparador de hasta 3 rutas con selector de distintivo DGT (`0`, `ECO`, `C`, `B`, `Sin distintivo`), perfiles viales (`URBAN`, `CONVENTIONAL`, `DUAL_CARRIAGEWAY`, `MOTORWAY`, `NIGHT`, `CUSTOM`), márgenes, distancias, país normativo y diagnóstico OBD-II solo lectura.
+- **[`SearchRoutesView.swift`](https://github.com/jpscalero/ROADGUARD-GPS/blob/main/ios/RoadGuardApp/SearchRoutesView.swift), [`SettingsView.swift`](https://github.com/jpscalero/ROADGUARD-GPS/blob/main/ios/RoadGuardApp/SettingsView.swift) y [`SubscriptionsView.swift`](https://github.com/jpscalero/ROADGUARD-GPS/blob/main/ios/RoadGuardApp/SubscriptionsView.swift):** comparador de hasta 3 rutas con selector de distintivo DGT (`0`, `ECO`, `C`, `B`, `Sin distintivo`), perfiles viales (`URBAN`, `CONVENTIONAL`, `DUAL_CARRIAGEWAY`, `MOTORWAY`, `NIGHT`, `CUSTOM`), márgenes, distancias, país normativo, diagnóstico OBD-II solo lectura y gestión de suscripciones StoreKit 2 ([`StoreKitSubscriptionManager.swift`](https://github.com/jpscalero/ROADGUARD-GPS/blob/main/ios/RoadGuardApp/StoreKitSubscriptionManager.swift)).
 - **[`PrivacyView.swift`](https://github.com/jpscalero/ROADGUARD-GPS/blob/main/ios/RoadGuardApp/PrivacyView.swift):** todos los toggles RGPD (`localHistoryOptIn`, `continuousBackgroundOptIn`, `anonymousTelemetryOptIn`) desactivados por defecto; exportación JSON legible por máquina (`buildGdprExportJson()`, Art. 20 RGPD) y borrado inmediato del dispositivo (`clearLocalHistory()`, Art. 17 RGPD).
 
 ---
@@ -131,15 +134,15 @@ sequenceDiagram
 
 ## 5. Localización Multilingüe (`Localizable.xcstrings`)
 
-El catálogo [`ios/RoadGuardApp/Resources/Localizable.xcstrings`](https://github.com/jpscalero/ROADGUARD-GPS/blob/main/ios/RoadGuardApp/Resources/Localizable.xcstrings) define **`sourceLanguage = "es-ES"`** y contiene **`61` claves** (`extractionState: "manual"`) traducidas al 100 % en los **5 idiomas** declarados en `CFBundleLocalizations` de `Info.plist`:
+El catálogo [`ios/RoadGuardApp/Resources/Localizable.xcstrings`](https://github.com/jpscalero/ROADGUARD-GPS/blob/main/ios/RoadGuardApp/Resources/Localizable.xcstrings) define **`sourceLanguage = "es-ES"`** y contiene **`77` claves** (`extractionState: "manual"`) traducidas al 100 % en los **5 idiomas** declarados en `CFBundleLocalizations` de `Info.plist`:
 
 | Código | Idioma | Cobertura en `Localizable.xcstrings` | Voz TTS en `VoiceAlertService` |
 | :--- | :--- | :---: | :---: |
-| `es-ES` | Castellano (España) | `61 / 61` claves (idioma base) | `es-ES` |
-| `ca` | Català | `61 / 61` claves | `ca-ES` |
-| `eu` | Euskara | `61 / 61` claves | `eu-ES` |
-| `gl` | Galego | `61 / 61` claves | `gl-ES` |
-| `en` | English | `61 / 61` claves | `en-GB` |
+| `es-ES` | Castellano (España) | `77 / 77` claves (idioma base) | `es-ES` |
+| `ca` | Català | `77 / 77` claves | `ca-ES` |
+| `eu` | Euskara | `77 / 77` claves | `eu-ES` |
+| `gl` | Galego | `77 / 77` claves | `gl-ES` |
+| `en` | English | `77 / 77` claves | `en-GB` |
 
 ---
 
@@ -153,7 +156,7 @@ Dado que el desarrollo en Windows no dispone de `Xcode`, la validación Swift/iO
 - **Comprobaciones pasadas en `macos-latest`:**
   1. `swift package dump-package` dentro de `ios/`.
   2. `swift build` de la librería `RoadGuardCore`.
-  3. `swift test` ejecutando los 5 tests `XCTest` de [`RoadGuardCoreTests.swift`](https://github.com/jpscalero/ROADGUARD-GPS/blob/main/ios/Tests/RoadGuardCoreTests/RoadGuardCoreTests.swift) (`SpatialMath`, `AlertFilterEngine`, `SpeedLimitEvaluator`, `RoadGuardPredictEngine` y `Obd2ReadOnlyParser`).
+  3. `swift test` ejecutando los `6` tests `XCTest` de [`RoadGuardCoreTests.swift`](https://github.com/jpscalero/ROADGUARD-GPS/blob/main/ios/Tests/RoadGuardCoreTests/RoadGuardCoreTests.swift) (`SpatialMath`, `AlertFilterEngine`, `SpeedLimitEvaluator`, `RoadGuardPredictEngine`, `Obd2ReadOnlyParser` y `SubscriptionCatalog`/`EntitlementPolicy`).
   4. `xcrun --sdk iphoneos swiftc -parse -sdk "$SDK_PATH" -target arm64-apple-ios16.0` sobre todos los ficheros Swift de `ios/RoadGuardApp/` (verificando sintaxis UIKit/SwiftUI/CarPlay contra el SDK real de iOS).
 
 ### Requisitos Restantes para Xcode y Apple CarPlay en Dispositivo Físico

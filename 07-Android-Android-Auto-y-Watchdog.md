@@ -24,9 +24,9 @@ flowchart TB
 
 | Módulo | Tipo Gradle | Paquete base | Tests JUnit 5 verificados | Responsabilidad clave |
 | :--- | :--- | :--- | :---: | :--- |
-| **`:core-navigation`** | `org.jetbrains.kotlin.jvm` | `com.roadguard.core` | **20** (`13` en `SpatialAndAlertEngineTest` + `7` en `RoadGuardPhase2To6CoreTest`) | Modelos compartidos, `SpatialMath`, `AlertFilterEngine`, `SpeedLimitEvaluator`, `TurnByTurnTracker`, `RoadGuardPredictEngine`, `VehicleProfileModels`, `SubscriptionModels` y `Obd2ReadOnlyParser`. |
+| **`:core-navigation`** | `org.jetbrains.kotlin.jvm` | `com.roadguard.core` | **21** (`13` en `SpatialAndAlertEngineTest` + `8` en `RoadGuardPhase2To6CoreTest`) | Modelos compartidos, `SpatialMath`, `AlertFilterEngine`, `SpeedLimitEvaluator`, `TurnByTurnTracker`, `RoadGuardPredictEngine`, `VehicleProfileModels`, `SubscriptionModels` (`SubscriptionCatalog`, `BillingPeriod`, `EntitlementPolicy`) y `Obd2ReadOnlyParser`. |
 | **`:road-ai`** | `com.android.library` | `com.roadguard.roadai` | **12** (`RoadAiEngineTest`) | Pipeline local en memoria volátil sin grabación: `RoadAiCameraAnalyzer`, `TrafficSignClassifier`, `FrameDeduplicator`, `ThermalGovernor` y `RoadAiFusionEngine`. |
-| **`:app`** | `com.android.application` | `com.roadguard.gps` | Compilado en `:app:assembleDebug` | Interfaz Compose, mapa **MapLibre**, servicio GNSS (`RoadGuardLocationService`), voz (`VoiceAlertEngine`), repositorios DataStore/SHA-256, `RoadGuardApiClient`, Android Auto (`car/`), OBD-II (`obd/`) y `NavigationViewModel`. |
+| **`:app`** | `com.android.application` | `com.roadguard.gps` | Compilado en `:app:assembleDebug` | Interfaz Compose, mapa **MapLibre**, servicio GNSS (`RoadGuardLocationService`), voz (`VoiceAlertEngine`), repositorios DataStore/SHA-256, `RoadGuardBillingManager` (Play Billing `7.1.1`), `RoadGuardApiClient`, Android Auto (`car/`), OBD-II (`obd/`) y `NavigationViewModel`. |
 | **`:watchdog`** | `com.android.application` | `com.roadguard.watchdog` | **35** (`WatchdogEngineTest`) | Monitor de seguridad local **sin permiso `INTERNET`** (`WatchdogEngine`, `AppRiskAnalyzer`, `SecurityScanner`, `WatchdogService`, `BootReceiver`, UI Compose propia). |
 
 ---
@@ -48,7 +48,8 @@ Confirmadas en `android/gradle/libs.versions.toml`, `android/gradle/wrapper/grad
 | **Google LiteRT (TFLite)** | `1.0.1` | `com.google.ai.edge.litert:litert:1.0.1` en `:road-ai`. |
 | **Jetpack Compose BOM** | `2025.02.00` | Material 3 + Icons Extended. |
 | **Core / Activity / Coroutines / DataStore / Lifecycle** | `1.15.0` / `1.10.0` / `1.9.0` / `1.1.2` / `2.8.7` | Persistencia reactiva local y ciclos de vida de servicios. |
-| **OkHttp / JUnit Jupiter** | `4.12.0` / `5.11.4` | Cliente HTTP y suite unitaria JUnit 5 (67 tests en total entre los tres módulos testeados). |
+| **Google Play Billing (`billing-ktx`)** | `7.1.1` | `com.android.billingclient:billing-ktx:7.1.1` en `:app` (`RoadGuardBillingManager`); modo evaluación local exclusivo de `BuildConfig.DEBUG`. |
+| **OkHttp / JUnit Jupiter** | `4.12.0` / `5.11.4` | Cliente HTTP y suite unitaria JUnit 5 (68 tests en total entre los tres módulos testeados). |
 
 ---
 

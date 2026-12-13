@@ -31,6 +31,14 @@ ROADGUARD GPS prohíbe explícitamente cualquier modelo que cobre por seguridad 
 | **`PREMIUM`** | **2,99 €/mes**<br>o **24,99 €/año** | `~2,10 €/mes`<br>`~1,76 €/mes eq.` | Mapas regionales offline (`gzip` + `SHA-256`), perfiles pesados (gálibo/masa/ZBE), comparador multi-ruta avanzado, corredor AEMET completo, estadísticas exportables y Android Auto avanzado. |
 | **`PREMIUM_PLUS`** | **5,99 €/mes**<br>o **49,99 €/año** | `~4,20 €/mes`<br>`~3,51 €/mes eq.` | Todo lo anterior + `ROADGUARD PREDICT` completo, `ROAD AI` en vivo (cuando el usuario lo active), telemetría pasiva OBD-II y vehículos ilimitados. |
 
+### Implementación Real del Catálogo y Facturación Nativa en App
+
+El modelo anterior está implementado de extremo a extremo (sin simulación de cobros en producción):
+- **Backend (`backend/roadguard_api/subscriptions.py`, `server.py`):** catálogo `SUBSCRIPTION_PLANS_CATALOG`, endpoints `GET /v1/subscriptions/catalog`, `GET` / `PUT /v1/subscriptions`, `POST /v1/subscriptions/restore` y `GET /v1/subscriptions/check`, persistencia SQLite con migración `ALTER TABLE` (`billing_period`, `purchase_source`, `product_id`, `purchase_token_hash` solo como `SHA-256`) y límites de vehículo (`1` / `3` / ilimitado).
+- **Android (`SubscriptionModels.kt`, `RoadGuardBillingManager.kt`, `NavigationViewModel.kt`, Compose UI):** integración oficial con **Google Play Billing `7.1.1`** (`com.android.billingclient:billing-ktx:7.1.1`) para SKUs `roadguard_premium_monthly`, `roadguard_premium_annual`, `roadguard_premium_plus_monthly` y `roadguard_premium_plus_annual`. En compilaciones `release` exige compra verificada en Play Store; la evaluación local sin coste queda estrictamente restringida a `BuildConfig.DEBUG`.
+- **iOS (`SubscriptionModels.swift`, `StoreKitSubscriptionManager.swift`, `SubscriptionsView.swift`):** integración con **StoreKit 2** (`#if canImport(StoreKit)`) sobre los mismos SKUs y pantalla dedicada accesible desde `SettingsView`.
+- **Bloqueos funcionales reales:** en `FREE`, las capacidades de pago (descarga de regiones offline, >1 vehículo o >3 en `PREMIUM`, comparador multi-ruta, `ROADGUARD PREDICT` y telemetría pasiva `OBD-II`) muestran tarjeta de actualización directa manteniendo desbloqueado el `100 %` de la seguridad vial esencial.
+
 ### Viabilidad Económica (Escenario 100.000 MAU con 5 % Conversión)
 - Con **3.500 `PREMIUM`** y **1.500 `PREMIUM_PLUS`**, el ingreso neto mensual asciende a **~12.350 €/mes**.
 - Descontando **~1.090 €/mes** de infraestructura cloud UE (`91,2 %` de margen bruto: **+11.260 €/mes**) y costes operativos ligeros (`5.500–8.000 €/mes` totales incluyendo infra), el EBITDA estimado se sitúa entre **+4.260 y +6.760 €/mes**.
@@ -66,11 +74,11 @@ Infraestructura propia en la UE basada en **Hetzner / OVHcloud + R2 / BunnyCDN**
 El workflow `ROADGUARD GPS CI` (disparado en `push`/`pull_request` a `main` y `develop`, y `workflow_dispatch`) superó su **Run `#1` con los 3 jobs en verde**:
 
 1. **`python-and-node-checks` (`ubuntu-latest`, Python 3.12 + Node 20):**
-   - `node --check prototype/app.js` y `node --test tests/test_prototype_and_contracts.mjs tests/test_full_roadmap_structure.mjs` (`12/12`).
+   - `node --check prototype/app.js` y `node --test tests/test_prototype_and_contracts.mjs tests/test_full_roadmap_structure.mjs` (`13/13`).
    - `python -m unittest discover -s tests -p "test_*.py" -v` (`29/29`, incluyendo `SYNTH-05`).
    - Validación YAML de `docs/api/openapi.yaml` con `PyYAML`.
 2. **`android-build-and-test` (`ubuntu-latest`, JDK 17 Temurin):**
-   - `./gradlew :core-navigation:test :road-ai:testDebugUnitTest :watchdog:testDebugUnitTest :app:assembleDebug --stacktrace` (`67/67` JUnit 5 + APK Debug).
+   - `./gradlew :core-navigation:test :road-ai:testDebugUnitTest :watchdog:testDebugUnitTest :app:assembleDebug --stacktrace` (`68/68` JUnit 5 + APK Debug).
    - Publicación de artefactos `android-unit-test-reports` y `roadguard-gps-debug-apk`.
 3. **`ios-swift-verification` (`macos-latest`):**
    - `swift package dump-package`, `swift build` y `swift test` (`RoadGuardCoreTests`) dentro de `ios/`.
@@ -116,3 +124,4 @@ Para mantener transparencia técnica total, el estado actual presenta los siguie
 3. **Pesos binarios `.tflite` de `ROAD AI`:** la arquitectura `CameraX` + `Google LiteRT` + gobernador térmico y el módulo de fusión están programados y probados en unidad, pero el repositorio **no** incluye pesos `.tflite` entrenados para la señalización española.
 4. **Feeds en vivo de la UE y backend de producción:** el backend actual ejecuta el servidor HTTP estándar de Python 3.12 con conectores opt-in `--real-data` contra servicios públicos de desarrollo (Nominatim, OSRM, Overpass con límite de nodos). Producción requiere desplegar **FastAPI + PostgreSQL 16/PostGIS + Redis + instancia propia Valhalla/OSRM**, TLS 1.3 + Certificate Pinning SPKI y credenciales oficiales en directo de **DGT NAP, SCT, DT-GV y AEMET**.
 5. **Pruebas en carretera real, mapas offline vectoriales y hardware iOS/CarPlay:** faltan campañas en conducción real con copiloto (audio TTS en marcha, orientación/zoom por velocidad, guía de carriles en el HUD, descarga real de teselas vectoriales offline de MapLibre y validación en iPhone/CarPlay físico).
+6. **Alta de SKUs comerciales en Google Play Console y App Store Connect:** los clientes Android (`RoadGuardBillingManager`, Play Billing `7.1.1`) e iOS (`StoreKitSubscriptionManager`, StoreKit 2) consultan `roadguard_premium_monthly`, `roadguard_premium_annual`, `roadguard_premium_plus_monthly` y `roadguard_premium_plus_annual`; es necesario dar de alta y activar dichos productos de suscripción en ambas consolas (y configurar verificación de recibos servidor-a-servidor) para procesar cobros reales en producción.

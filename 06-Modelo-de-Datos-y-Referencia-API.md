@@ -102,7 +102,7 @@ El servidor ejecutable en Python 3.12 ([server.py](https://github.com/jpscalero/
 | | `GET` / `POST /v1/vehicles` | Perfiles dimensionales y distintivo ambiental DGT (`0`, `ECO`, `C`, `B`, `NONE`). |
 | | `GET` / `PUT /v1/settings` | Márgenes `0, 3, 5, 10, 15 km/h`, modo audio y canal Bluetooth. |
 | **Auth y Planes** | `POST /v1/auth/register`, `login`, `refresh`, `logout`, `GET /v1/auth/me` | PBKDF2-HMAC-SHA256 + JWT HS256 (`15 min`) + rotación de `refresh_token` con detección de reutilización (`401 REFRESH_TOKEN_REUSE_DETECTED`). |
-| | `GET` / `PUT /v1/subscriptions`, `GET /v1/subscriptions/check` | Niveles `FREE` / `PREMIUM` / `PREMIUM_PLUS` sin bloqueo de alertas de seguridad vial. |
+| | `GET /v1/subscriptions/catalog`, `GET` / `PUT /v1/subscriptions`, `POST /v1/subscriptions/restore`, `GET /v1/subscriptions/check` | Catálogo `FREE` / `PREMIUM` / `PREMIUM_PLUS`, actualización con `billing_period`, `purchase_source`, `product_id` y `purchase_token` (hash `SHA-256` en SQLite) y restauración sin bloqueo de seguridad vial. |
 | **Offline, Stats, AI, OBD, SSE** | `GET /v1/offline/regions` | Catálogo regional España (`ES-MD`, `ES-CT`, `ES-AN`, `ES-PV`, `ES-VC`, `ES-GA`, `ES-ALL`). |
 | | `GET /v1/offline/regions/{region_id}/download` | Paquete `application/gzip` con cabecera `X-Package-Sha256` verificable. |
 | | `GET` / `POST /v1/stats/trips` | Agregaciones `daily`/`weekly`/`monthly`/`annual` por vehículo y tipo de vía sin juicios al conductor. |
